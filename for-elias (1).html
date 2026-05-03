@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Elias 🌸</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff0f6;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      padding: 2rem 1rem;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .screen {
+      width: 100%;
+      text-align: center;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .emoji-big {
+      font-size: 40px;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .question {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a1a;
+      line-height: 1.5;
+      margin-bottom: 0.75rem;
+      min-height: 66px;
+    }
+
+    .reaction {
+      font-size: 15px;
+      color: #6b7280;
+      margin-bottom: 1.8rem;
+      min-height: 28px;
+      line-height: 1.6;
+      font-style: italic;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: #be185d;
+      margin-left: 1px;
+      vertical-align: text-bottom;
+      animation: blink 0.7s step-end infinite;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      min-height: 48px;
+    }
+
+    .btn {
+      padding: 0.65rem 2.2rem;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1.5px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      cursor: pointer;
+      min-width: 120px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.3s ease, transform 0.3s ease, background 0.15s;
+    }
+
+    .btn.show { opacity: 1; transform: translateY(0); }
+    .btn:hover { background: #fdf2f8; }
+    .btn:active { transform: scale(0.96) !important; }
+
+    .btn.pink {
+      background: #fce7f3;
+      border-color: #ec4899;
+      color: #9d174d;
+    }
+    .btn.pink:hover { background: #fad6eb; }
+
+    .progress {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 2rem;
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #fce7f3;
+      border: 1.5px solid #f9a8d4;
+      transition: background 0.3s;
+    }
+    .dot.done { background: #ec4899; border-color: #ec4899; }
+
+    .confession-card {
+      background: #ffffff;
+      border: 1px solid #f9a8d4;
+      border-radius: 20px;
+      padding: 2rem 1.8rem;
+      text-align: left;
+      font-size: 15px;
+      color: #1a1a1a;
+      line-height: 1.95;
+    }
+
+    .confession-name {
+      font-size: 19px;
+      font-weight: 600;
+      color: #be185d;
+      margin-bottom: 1.2rem;
+      text-align: center;
+    }
+
+    .confession-text { white-space: pre-wrap; }
+
+    .love-line {
+      font-weight: 600;
+      color: #be185d;
+      margin-top: 1rem;
+      display: block;
+      min-height: 28px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="screen" id="screen"></div>
+</div>
+
+<script>
+  const flow = [
+    {
+      id: 'q1', emoji: '🤔',
+      question: 'Do you know why you are here?',
+      yes: { reaction: 'Hmm, alright then.', next: 'q2' },
+      no:  { reaction: "Damn, well I will tell you later.", next: 'q2' }
+    },
+    {
+      id: 'q2', emoji: '😏',
+      question: "Do you think I'm a bottom?",
+      yes: { reaction: "Wow, darling, you hurt my feelings... But I can be a bottom for you ;)", next: 'q3' },
+      no:  { reaction: "Obviously, I'm older.", next: 'q3' }
+    },
+    {
+      id: 'q3', emoji: '💭',
+      question: 'Are you in love with someone?',
+      yes: { reaction: "Interesting, I wonder who's the lucky person...", next: 'q4' },
+      no:  { reaction: "Oh... well...", next: 'q4' }
+    },
+    {
+      id: 'q4', emoji: '💌',
+      question: 'Do you want to know the reason why you are here?',
+      yes: { reaction: 'Alright then...', next: 'confession' },
+      no:  { reaction: null, next: 'q4_no' }
+    },
+    {
+      id: 'q4_no', emoji: '🥺',
+      question: 'Are you sure?',
+      yes: { reaction: "Alright, but I'm telling you anyway because I don't care my love.", next: 'confession' },
+      no:  { reaction: "Okay, I will tell you.", next: 'confession' }
+    }
+  ];
+
+  const confessionParagraphs = [
+    "Darling, I had to get the courage to write this to you. I could've just written \"Hey! I'm in love with you.\" But you deserve more than a simple confession text; you've been there for me when I was sulking, happy, and in every emotion that I have been in. And I realized that you are the one who lights up my darkness, the sun to the empty dark sky.",
+    "Alright, enough with the cryptic talking... What I'm trying to say is that I'm in love with you, Elias; it took me long enough to realize it. My bad... hah... I understand if you don't have the same feelings that I do for you, but for your information, I'm in love with you, badly."
+  ];
+  const confessionLast = "I love you. 🌸";
+
+  const totalMain = 4;
+  const screen = document.getElementById('screen');
+
+  function getNode(id) { return flow.find(f => f.id === id); }
+  function countDone(id) {
+    const order = ['q1','q2','q3','q4'];
+    const idx = order.indexOf(id);
+    return idx === -1 ? order.length : idx;
+  }
+  function dotsHtml(id) {
+    const done = countDone(id);
+    let h = '';
+    for (let i = 0; i < totalMain; i++) h += `<div class="dot${i < done ? ' done' : ''}"></div>`;
+    return h;
+  }
+
+  function typeInto(el, text, speed, onDone) {
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    el.appendChild(cursor);
+    function tick() {
+      if (i < text.length) {
+        cursor.insertAdjacentText('beforebegin', text[i++]);
+        setTimeout(tick, speed + Math.random() * speed * 0.4);
+      } else {
+        cursor.remove();
+        if (onDone) onDone();
+      }
+    }
+    tick();
+  }
+
+  function showButtons(...btns) {
+    btns.forEach((b, i) => setTimeout(() => b.classList.add('show'), i * 120));
+  }
+
+  function renderQuestion(id, incomingReaction) {
+    const node = getNode(id);
+    screen.innerHTML = `
+      <div class="progress">${dotsHtml(id)}</div>
+      <span class="emoji-big">${node.emoji}</span>
+      <p class="question" id="q-text"></p>
+      <p class="reaction" id="r-text"></p>
+      <div class="btn-row" id="btn-row"></div>`;
+    screen.className = 'screen';
+    void screen.offsetWidth;
+    screen.className = 'screen';
+
+    const qEl = document.getElementById('q-text');
+    const rEl = document.getElementById('r-text');
+    const btnRow = document.getElementById('btn-row');
+
+    if (incomingReaction) {
+      typeInto(rEl, incomingReaction, 28, () => {
+        setTimeout(() => typeQuestion(node, qEl, btnRow), 300);
+      });
+    } else {
+      typeQuestion(node, qEl, btnRow);
+    }
+  }
+
+  function typeQuestion(node, qEl, btnRow) {
+    typeInto(qEl, node.question, 32, () => {
+      const yesBtn = document.createElement('button');
+      const noBtn  = document.createElement('button');
+      yesBtn.className = 'btn pink';
+      noBtn.className  = 'btn';
+      yesBtn.textContent = 'Yes';
+      noBtn.textContent  = 'No';
+      btnRow.appendChild(yesBtn);
+      btnRow.appendChild(noBtn);
+      showButtons(yesBtn, noBtn);
+      yesBtn.onclick = () => choose(node, 'yes');
+      noBtn.onclick  = () => choose(node, 'no');
+    });
+  }
+
+  function choose(node, answer) {
+    const branch   = node[answer];
+    const reaction = branch.reaction;
+    const next     = branch.next;
+
+    if (next === 'confession') {
+      if (reaction) {
+        screen.innerHTML = `
+          <div class="progress">${dotsHtml(node.id)}</div>
+          <span class="emoji-big">${node.emoji}</span>
+          <p class="question">${node.question}</p>
+          <p class="reaction" id="r-text"></p>
+          <div class="btn-row" id="btn-row"></div>`;
+        const rEl    = document.getElementById('r-text');
+        const btnRow = document.getElementById('btn-row');
+        typeInto(rEl, reaction, 28, () => {
+          const btn = document.createElement('button');
+          btn.className   = 'btn pink';
+          btn.textContent = 'Show me \u2192';
+          btnRow.appendChild(btn);
+          showButtons(btn);
+          btn.onclick = showConfession;
+        });
+      } else {
+        showConfession();
+      }
+      return;
+    }
+
+    if (reaction) {
+      screen.innerHTML = `
+        <div class="progress">${dotsHtml(node.id)}</div>
+        <span class="emoji-big">${node.emoji}</span>
+        <p class="question">${node.question}</p>
+        <p class="reaction" id="r-text"></p>
+        <div class="btn-row" id="btn-row"></div>`;
+      const rEl    = document.getElementById('r-text');
+      const btnRow = document.getElementById('btn-row');
+      typeInto(rEl, reaction, 28, () => {
+        setTimeout(() => {
+          const btn = document.createElement('button');
+          btn.className   = 'btn';
+          btn.textContent = 'Next \u2192';
+          btnRow.appendChild(btn);
+          showButtons(btn);
+          btn.onclick = () => renderQuestion(next, null);
+        }, 200);
+      });
+    } else {
+      renderQuestion(next, null);
+    }
+  }
+
+  function showConfession() {
+    screen.innerHTML = `
+      <div style="max-width:500px; margin:0 auto;">
+        <div class="confession-card">
+          <p class="confession-name">For Elias, with love 💐</p>
+          <p class="confession-text" id="cp1"></p>
+          <p class="confession-text" id="cp2" style="margin-top:1rem;"></p>
+          <span class="love-line" id="cp3"></span>
+        </div>
+      </div>`;
+
+    typeInto(document.getElementById('cp1'), confessionParagraphs[0], 22, () => {
+      setTimeout(() => {
+        typeInto(document.getElementById('cp2'), confessionParagraphs[1], 22, () => {
+          setTimeout(() => {
+            typeInto(document.getElementById('cp3'), confessionLast, 60);
+          }, 300);
+        });
+      }, 400);
+    });
+  }
+
+  renderQuestion('q1', null);
+</script>
+</body>
+</html>
